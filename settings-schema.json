@@ -1,0 +1,56 @@
+{
+    "section1": {
+        "type": "header",
+        "description": "Connection Settings"
+    },
+    "url": {
+        "type": "entry",
+        "default": "https://codeberg.org",
+        "description": "Forgejo Instance URL",
+        "tooltip": "The base URL of the Forgejo instance (e.g., https://codeberg.org)"
+    },
+    "token": {
+        "type": "entry",
+        "default": "",
+        "description": "Access Token",
+        "tooltip": "Personal Access Token (optional for public repositories)"
+    },
+    "section2": {
+        "type": "header",
+        "description": "Repository Settings"
+    },
+    "owner": {
+        "type": "entry",
+        "default": "forgejo",
+        "description": "Repository Owner",
+        "tooltip": "The owner of the repository"
+    },
+    "repo": {
+        "type": "entry",
+        "default": "forgejo",
+        "description": "Repository Name",
+        "tooltip": "The name of the repository"
+    },
+    "section3": {
+        "type": "header",
+        "description": "Display Settings"
+    },
+    "limit": {
+        "type": "spinbutton",
+        "default": 10,
+        "min": 1,
+        "max": 50,
+        "step": 1,
+        "units": "issues",
+        "description": "Maximum number of issues to show"
+    },
+    "refresh-interval": {
+        "type": "spinbutton",
+        "default": 15,
+        "min": 1,
+        "max": 1440,
+        "step": 1,
+        "units": "minutes",
+        "description": "Refresh interval"
+    }
+}

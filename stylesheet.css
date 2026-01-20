@@ -1,0 +1,21 @@
+.desklet-header {
+    background-color: rgba(0, 0, 0, 0.7);
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    padding: 10px;
+    color: #fff;
+    font-size: 1.1em;
+    min-width: 250px;
+}
+
+.desklet-header StButton {
+    color: #ccc;
+    padding: 4px;
+    border-radius: 4px;
+    transition-duration: 0.1s;
+}
+
+.desklet-header StButton:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.1);
+}

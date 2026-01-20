@@ -1,0 +1,9 @@
+{
+    "uuid": "forgelist@metdxt",
+    "name": "Forgejo Issues",
+    "description": "Displays issues from a Forgejo instance",
+    "version": "1.0",
+    "author": "metdxt",
+    "max-instances": 10,
+    "prevent-decorations": false
+}
