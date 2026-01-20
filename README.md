@@ -18,7 +18,7 @@ A Cinnamon desklet that displays open issues from a Forgejo instance and provide
 
 ## Installation
 
-1. Copy the `forgelist@metdxt` folder to `~/.local/share/cinnamon/desklets/`.
+1. Copy the repository as folder to `~/.local/share/cinnamon/desklets/`.
 2. Right-click your panel or desktop and select **Add Desklets**.
 3. Find **Forgejo Issues** and add it to your desktop.
 
