@@ -2,15 +2,15 @@
     background-color: rgba(0, 0, 0, 0.7);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 10px;
-    padding: 10px;
+    padding: 12px;
     color: #fff;
-    font-size: 1.0em;
-    min-width: 420px;
+    font-size: 1.1em;
+    min-width: 450px;
 }
 
 .issue-button {
     color: #ccc;
-    padding: 4px;
+    padding: 5px;
     border-radius: 4px;
     transition-duration: 0.1s;
 }
@@ -22,26 +22,28 @@
 
 .issue-title {
     font-weight: 500;
+    font-size: 1.05em;
 }
 
 .issue-label {
-    font-size: 0.75em;
-    padding: 1px 4px;
+    font-size: 0.8em;
+    padding: 2px 5px;
     border-radius: 3px;
-    margin-left: 4px;
+    margin-left: 5px;
     color: #000;
     font-weight: bold;
 }
 
 .timer-control-box {
-    /* Container for button and time */
+    width: 130px;
 }
 
 .timer-button {
-    padding: 4px;
+    padding: 0;
     border-radius: 4px;
     background-color: rgba(255, 255, 255, 0.05);
-    width: 30px;
+    width: 24px;
+    height: 24px;
 }
 
 .timer-button:hover {
@@ -57,8 +59,9 @@
 }
 
 .elapsed-time {
-    font-size: 0.82em;
+    font-size: 0.9em;
     color: #ffaa00;
     font-family: monospace;
-    width: 80px;
+    width: 90px;
+    text-align: center;
 }

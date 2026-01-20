@@ -58,7 +58,6 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         this._setupUI();
         this._refresh();
         
-        // Fast UI update for the live counter
         this._uiUpdateTimerId = Mainloop.timeout_add_seconds(10, () => {
             this._updateDisplay(this._issues);
             return true;
@@ -251,12 +250,14 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
     }
 
     _formatSeconds(totalSeconds, showZero) {
-        if (totalSeconds <= 0) return showZero ? "0m" : "";
+        if (totalSeconds <= 0) return showZero ? "00:00" : "";
         let h = Math.floor(totalSeconds / 3600);
         let m = Math.floor((totalSeconds % 3600) / 60);
-        if (h > 0) return h + "h " + m + "m";
-        if (m > 0) return m + "m";
-        return "<1m";
+        
+        let hStr = h.toString().padStart(2, '0');
+        let mStr = m.toString().padStart(2, '0');
+        
+        return hStr + ":" + mStr;
     }
 
     _getElapsedSeconds(startTimeStr) {
@@ -283,7 +284,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         }
 
         issues.forEach((issue) => {
-            let row = new St.BoxLayout({ vertical: false, x_align: St.Align.START, style: "margin-bottom: 2px;" });
+            let row = new St.BoxLayout({ vertical: false, x_align: St.Align.START, y_align: St.Align.MIDDLE, style: "margin-bottom: 4px;" });
 
             if (this.token) {
                 let stopwatch = this._activeStopwatches.find(s => {
@@ -297,21 +298,27 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
 
                 let controlBox = new St.BoxLayout({ 
                     vertical: false, 
+                    x_align: St.Align.START,
+                    y_align: St.Align.MIDDLE,
                     style_class: "timer-control-box" 
                 });
 
                 let iconName = this._isSyncing ? "view-refresh-symbolic" : (isActive ? "media-playback-stop-symbolic" : "media-playback-start-symbolic");
                 let timerBtn = new St.Button({
                     style_class: "timer-button",
-                    child: new St.Icon({
-                        icon_name: iconName,
-                        icon_size: 14,
-                        style_class: isActive ? "timer-active" : "timer-inactive"
-                    }),
                     reactive: !this._isSyncing,
-                    x_fill: false,
-                    x_align: St.Align.START
+                    y_align: St.Align.MIDDLE
                 });
+                
+                let timerIcon = new St.Icon({
+                    icon_name: iconName,
+                    icon_size: 14,
+                    style_class: isActive ? "timer-active" : "timer-inactive",
+                    x_align: St.Align.MIDDLE,
+                    y_align: St.Align.MIDDLE
+                });
+                timerBtn.set_child(timerIcon);
+                
                 timerBtn.connect("clicked", () => this._toggleTimer(issue, isActive));
                 controlBox.add(timerBtn);
 
@@ -322,17 +329,16 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
                 controlBox.add(new St.Label({
                     text: timeText,
                     style_class: "elapsed-time",
-                    style: "text-align: center;",
                     y_align: St.Align.MIDDLE
                 }));
                 
                 row.add(controlBox);
             }
 
-            let itemBox = new St.BoxLayout({ vertical: false, style: "padding: 2px 0;", x_align: St.Align.START });
+            let itemBox = new St.BoxLayout({ vertical: false, style: "padding: 2px 0;", x_align: St.Align.START, y_align: St.Align.MIDDLE });
             itemBox.add(new St.Icon({ icon_name: issue.pull_request ? "git-merge-symbolic" : "git-issue-symbolic", icon_size: 14, style: "margin-right: 6px;" }));
 
-            let titleBox = new St.BoxLayout({ vertical: false, x_align: St.Align.START });
+            let titleBox = new St.BoxLayout({ vertical: false, x_align: St.Align.START, y_align: St.Align.MIDDLE });
             let title = issue.title;
             if (title.length > 35) title = title.substring(0, 32) + "...";
             titleBox.add(new St.Label({ text: "#" + issue.number + " " + title, style_class: "issue-title" }));
@@ -344,7 +350,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
             }
             itemBox.add(titleBox);
 
-            let button = new St.Button({ reactive: true, style_class: "issue-button", x_align: St.Align.START, x_fill: true });
+            let button = new St.Button({ reactive: true, style_class: "issue-button", x_align: St.Align.START, x_fill: true, y_align: St.Align.MIDDLE });
             button.set_child(itemBox);
             button.connect("clicked", () => { Gio.app_info_launch_default_for_uri(issue.html_url, null); });
 
