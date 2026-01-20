@@ -5,7 +5,7 @@
     padding: 10px;
     color: #fff;
     font-size: 1.0em;
-    min-width: 350px;
+    min-width: 380px;
 }
 
 .issue-button {
@@ -34,7 +34,7 @@
 }
 
 .timer-control-box {
-    width: 95px; /* Fixed width to prevent layout shifts */
+    width: 110px; /* Increased width for total time */
 }
 
 .timer-button {
@@ -56,9 +56,9 @@
 }
 
 .elapsed-time {
-    font-size: 0.85em;
+    font-size: 0.82em;
     color: #ffaa00;
     margin-left: 6px;
     font-family: monospace;
-    width: 60px; /* Fixed width for the time text itself */
+    width: 75px;
 }

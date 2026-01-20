@@ -32,10 +32,10 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         this.metadata = metadata;
         this.instance_id = desklet_id;
         this._activeStopwatches = [];
+        this._repoTimes = {}; 
         this._issues = [];
         this._isSyncing = false;
 
-        // Default settings
         this.url = "https://codeberg.org";
         this.token = "";
         this.owner = "forgejo";
@@ -59,9 +59,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         this._refresh();
         
         this._uiUpdateTimerId = Mainloop.timeout_add_seconds(60, () => {
-            if (this._activeStopwatches && this._activeStopwatches.length > 0) {
-                this._updateDisplay(this._issues);
-            }
+            this._updateDisplay(this._issues);
             return true;
         });
     }
@@ -99,9 +97,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         if (this._timeoutId) {
             Mainloop.source_remove(this._timeoutId);
         }
-
         this._fetchData();
-
         if (this.refresh_interval > 0) {
             this._timeoutId = Mainloop.timeout_add_seconds(this.refresh_interval * 60, () => this._refresh());
         }
@@ -129,15 +125,16 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
 
         let issuesLoaded = false;
         let stopwatchesLoaded = (this.token && this.token.trim() !== "") ? false : true;
+        let timesLoaded = (this.token && this.token.trim() !== "") ? false : true;
 
         const checkFinished = () => {
-            if (issuesLoaded && stopwatchesLoaded) {
+            if (issuesLoaded && stopwatchesLoaded && timesLoaded) {
                 this._isSyncing = false;
                 this._updateDisplay(this._issues);
             }
         };
 
-        // Fetch Issues
+        // 1. Fetch Issues
         let issuesPath = "/api/v1/repos/" + this.owner + "/" + this.repo + "/issues?state=open&limit=" + this.limit;
         let issuesMsg = this._createRequest("GET", issuesPath);
 
@@ -147,7 +144,6 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
                 issuesLoaded = true;
                 checkFinished();
             } catch (e) { 
-                global.logError("Forgejo Desklet: JSON parse error on issues: " + e.message);
                 this._showError(_("Data Error"));
                 this._isSyncing = false;
             }
@@ -157,30 +153,21 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
             _httpSession.send_and_read_async(issuesMsg, 0, null, (session, result) => {
                 try {
                     let bytes = session.send_and_read_finish(result);
-                    if (issuesMsg.get_status() !== 200) {
-                        this._showError(_("HTTP ") + issuesMsg.get_status());
-                        this._isSyncing = false;
-                        return;
-                    }
-                    onIssuesResponse(new TextDecoder().decode(bytes.get_data()));
-                } catch (e) { 
-                    this._showError(_("Request Failed"));
-                    this._isSyncing = false;
-                }
+                    if (issuesMsg.get_status() === 200) {
+                        onIssuesResponse(new TextDecoder().decode(bytes.get_data()));
+                    } else { this._isSyncing = false; }
+                } catch (e) { this._isSyncing = false; }
             });
         } else {
             _httpSession.queue_message(issuesMsg, (session, message) => {
                 if (message.status_code === 200) {
                     let data = message.response_body.data;
                     onIssuesResponse(typeof data !== "string" ? data.toString() : data);
-                } else { 
-                    this._showError(_("HTTP ") + message.status_code);
-                    this._isSyncing = false;
-                }
+                } else { this._isSyncing = false; }
             });
         }
 
-        // Fetch Stopwatches
+        // 2. Fetch Stopwatches
         if (!stopwatchesLoaded) {
             let swPath = "/api/v1/user/stopwatches";
             let swMsg = this._createRequest("GET", swPath);
@@ -188,9 +175,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
             const onSwResponse = (data) => {
                 try {
                     this._activeStopwatches = JSON.parse(data);
-                } catch (e) {
-                    global.logError("Forgejo Desklet: Stopwatch parse error: " + e.message);
-                }
+                } catch (e) {}
                 stopwatchesLoaded = true;
                 checkFinished();
             };
@@ -210,6 +195,59 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
                         let data = message.response_body.data;
                         onSwResponse(typeof data !== "string" ? data.toString() : data);
                     } else { stopwatchesLoaded = true; checkFinished(); }
+                });
+            }
+        }
+
+        // 3. Fetch Tracked Times
+        if (!timesLoaded) {
+            let timesPath = "/api/v1/repos/" + this.owner + "/" + this.repo + "/times";
+            let timesMsg = this._createRequest("GET", timesPath);
+
+            const onTimesResponse = (data) => {
+                try {
+                    let times = JSON.parse(data);
+                    let aggregated = {};
+                    times.forEach(t => {
+                        // Very robust index finding
+                        let idx = null;
+                        if (t.issue && t.issue.number) idx = t.issue.number;
+                        else if (t.issue_index) idx = t.issue_index;
+                        else if (t.issue_id) {
+                            // Map database ID to issue number if possible
+                            let matchedIssue = this._issues.find(iss => iss.id === t.issue_id);
+                            if (matchedIssue) idx = matchedIssue.number;
+                        }
+                        
+                        if (idx !== null) {
+                            idx = Number(idx);
+                            if (!aggregated[idx]) aggregated[idx] = 0;
+                            aggregated[idx] += Number(t.time || 0);
+                        }
+                    });
+                    this._repoTimes = aggregated;
+                } catch (e) {
+                    global.logError("Forgejo Desklet: Times aggregate error: " + e.message);
+                }
+                timesLoaded = true;
+                checkFinished();
+            };
+
+            if (SOUP_VERSION === 3) {
+                _httpSession.send_and_read_async(timesMsg, 0, null, (session, result) => {
+                    try {
+                        let bytes = session.send_and_read_finish(result);
+                        if (timesMsg.get_status() === 200) {
+                            onTimesResponse(new TextDecoder().decode(bytes.get_data()));
+                        } else { timesLoaded = true; checkFinished(); }
+                    } catch (e) { timesLoaded = true; checkFinished(); }
+                });
+            } else {
+                _httpSession.queue_message(timesMsg, (session, message) => {
+                    if (message.status_code === 200) {
+                        let data = message.response_body.data;
+                        onTimesResponse(typeof data !== "string" ? data.toString() : data);
+                    } else { timesLoaded = true; checkFinished(); }
                 });
             }
         }
@@ -238,19 +276,23 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         }
     }
 
-    _formatElapsed(startTimeStr) {
+    _formatSeconds(totalSeconds, showZero) {
+        if (totalSeconds <= 0) return showZero ? "0m" : "";
+        let h = Math.floor(totalSeconds / 3600);
+        let m = Math.floor((totalSeconds % 3600) / 60);
+        
+        if (h > 0) return h + "h " + m + "m";
+        if (m > 0) return m + "m";
+        return "<1m";
+    }
+
+    _getElapsedSeconds(startTimeStr) {
         try {
             let start = GLib.DateTime.new_from_iso8601(startTimeStr, null);
             let now = GLib.DateTime.new_now_local();
             let diff = now.difference(start.to_local());
-            let seconds = Math.floor(diff / 1000000);
-            
-            let h = Math.floor(seconds / 3600);
-            let m = Math.floor((seconds % 3600) / 60);
-            
-            if (h > 0) return h + "h " + m + "m";
-            return m + "m";
-        } catch (e) { return ""; }
+            return Math.floor(diff / 1000000);
+        } catch (e) { return 0; }
     }
 
     _getContrastColor(hex) {
@@ -277,7 +319,6 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         issues.forEach((issue) => {
             let row = new St.BoxLayout({ vertical: false, x_align: St.Align.START, style: "margin-bottom: 2px;" });
 
-            // Timer Control Box (Fixed width to prevent shifts)
             if (this.token) {
                 let stopwatch = this._activeStopwatches.find(s => {
                     let s_owner = s.repo_owner_name || s.repo_owner || "";
@@ -294,7 +335,6 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
                     style_class: "timer-control-box" 
                 });
 
-                // 1. Button (Leftmost)
                 let iconName = this._isSyncing ? "view-refresh-symbolic" : (isActive ? "media-playback-stop-symbolic" : "media-playback-start-symbolic");
                 let timerBtn = new St.Button({
                     style_class: "timer-button",
@@ -308,17 +348,21 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
                 timerBtn.connect("clicked", () => this._toggleTimer(issue, isActive));
                 controlBox.add(timerBtn);
 
-                // 2. Elapsed Time (Always added to maintain width, text is empty if inactive)
-                let elapsedLabel = new St.Label({
-                    text: isActive ? this._formatElapsed(stopwatch.created) : "",
+                let totalSeconds = this._repoTimes[Number(issue.number)] || 0;
+                if (isActive) {
+                    totalSeconds += this._getElapsedSeconds(stopwatch.created);
+                }
+
+                // If there's any time spent or an active timer, show the time.
+                let timeText = this._formatSeconds(totalSeconds, totalSeconds > 0 || isActive);
+                controlBox.add(new St.Label({
+                    text: timeText,
                     style_class: "elapsed-time"
-                });
-                controlBox.add(elapsedLabel);
+                }));
                 
                 row.add(controlBox);
             }
 
-            // Issue Title Button
             let itemBox = new St.BoxLayout({
                 vertical: false,
                 style: "padding: 2px 0;",
