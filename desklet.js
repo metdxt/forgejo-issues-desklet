@@ -250,7 +250,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
             
             if (h > 0) return h + "h " + m + "m";
             return m + "m";
-        } catch (e) { return "?"; }
+        } catch (e) { return ""; }
     }
 
     _getContrastColor(hex) {
@@ -277,8 +277,8 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         issues.forEach((issue) => {
             let row = new St.BoxLayout({ vertical: false, x_align: St.Align.START, style: "margin-bottom: 2px;" });
 
+            // Timer Control Box (Fixed width to prevent shifts)
             if (this.token) {
-                // Correct field names: repo_owner_name and repo_name
                 let stopwatch = this._activeStopwatches.find(s => {
                     let s_owner = s.repo_owner_name || s.repo_owner || "";
                     let s_repo = s.repo_name || "";
@@ -288,32 +288,37 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
                 });
                 let isActive = !!stopwatch;
 
-                let timerBox = new St.BoxLayout({ vertical: false, x_align: St.Align.MIDDLE });
-
-                if (isActive) {
-                    timerBox.add(new St.Label({
-                        text: this._formatElapsed(stopwatch.created),
-                        style_class: "elapsed-time"
-                    }));
-                }
-
-                let iconName = this._isSyncing ? "view-refresh-symbolic" : (isActive ? "media-playback-stop-symbolic" : "media-playback-start-symbolic");
-                let timerIcon = new St.Icon({
-                    icon_name: iconName,
-                    icon_size: 14,
-                    style_class: isActive ? "timer-active" : "timer-inactive"
+                let controlBox = new St.BoxLayout({ 
+                    vertical: false, 
+                    x_align: St.Align.START, 
+                    style_class: "timer-control-box" 
                 });
 
+                // 1. Button (Leftmost)
+                let iconName = this._isSyncing ? "view-refresh-symbolic" : (isActive ? "media-playback-stop-symbolic" : "media-playback-start-symbolic");
                 let timerBtn = new St.Button({
                     style_class: "timer-button",
-                    child: timerIcon,
+                    child: new St.Icon({
+                        icon_name: iconName,
+                        icon_size: 14,
+                        style_class: isActive ? "timer-active" : "timer-inactive"
+                    }),
                     reactive: !this._isSyncing
                 });
                 timerBtn.connect("clicked", () => this._toggleTimer(issue, isActive));
-                timerBox.add(timerBtn);
-                row.add(timerBox);
+                controlBox.add(timerBtn);
+
+                // 2. Elapsed Time (Always added to maintain width, text is empty if inactive)
+                let elapsedLabel = new St.Label({
+                    text: isActive ? this._formatElapsed(stopwatch.created) : "",
+                    style_class: "elapsed-time"
+                });
+                controlBox.add(elapsedLabel);
+                
+                row.add(controlBox);
             }
 
+            // Issue Title Button
             let itemBox = new St.BoxLayout({
                 vertical: false,
                 style: "padding: 2px 0;",
