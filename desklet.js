@@ -73,11 +73,37 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
         });
         this.window.add_actor(this.mainBox);
 
+        let headerBox = new St.BoxLayout({
+            vertical: false,
+            x_align: St.Align.START,
+            y_align: St.Align.MIDDLE,
+            style: "margin-bottom: 8px;"
+        });
+        this.mainBox.add(headerBox);
+
         this.headerLabel = new St.Label({
             text: _("Initializing..."),
-            style: "font-weight: bold; margin-bottom: 8px;"
+            style: "font-weight: bold;"
         });
-        this.mainBox.add(this.headerLabel);
+        headerBox.add(this.headerLabel);
+
+        this.newIssueBtn = new St.Button({
+            style_class: "timer-button",
+            reactive: true,
+            visible: false,
+            style: "margin-left: 10px;"
+        });
+        let newIssueIcon = new St.Icon({
+            icon_name: "list-add-symbolic",
+            icon_size: 14
+        });
+        this.newIssueBtn.set_child(newIssueIcon);
+        this.newIssueBtn.connect("clicked", () => {
+            let baseUrl = this.url.replace(/\/$/, "");
+            let url = baseUrl + "/" + this.owner + "/" + this.repo + "/issues/new";
+            Gio.app_info_launch_default_for_uri(url, null);
+        });
+        headerBox.add(this.newIssueBtn);
 
         this.contentBox = new St.BoxLayout({
             vertical: true,
@@ -278,6 +304,11 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
     _updateDisplay(issues) {
         this.contentBox.destroy_all_children();
         this.headerLabel.set_text(this.owner + "/" + this.repo);
+        
+        if (this.newIssueBtn) {
+            this.newIssueBtn.visible = !!(this.url && this.owner && this.repo);
+        }
+
         if (!Array.isArray(issues) || issues.length === 0) {
             if (!this._isSyncing) this.contentBox.add(new St.Label({ text: _("No open issues") }));
             return;
@@ -362,6 +393,7 @@ class ForgejoIssuesDesklet extends Desklet.Desklet {
     _showError(msg) {
         this.contentBox.destroy_all_children();
         this.headerLabel.set_text(_("Error"));
+        if (this.newIssueBtn) this.newIssueBtn.visible = false;
         this.contentBox.add(new St.Label({ text: msg }));
     }
 
